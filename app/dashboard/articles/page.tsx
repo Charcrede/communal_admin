@@ -13,6 +13,7 @@ import { getToken } from "@/lib/auth";
 import axios from "axios";
 import { toast } from "sonner";
 import ArticleCard from "@/components/ArticleCard";
+import TiptapEditor from "@/components/TiptapEditor";
 
 export default function ArticlesPage() {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -298,13 +299,9 @@ export default function ArticlesPage() {
                   <Label htmlFor="content" className="text-sm font-medium">
                     Article :
                   </Label>
-                  <textarea
-                    id="content"
+                  <TiptapEditor
                     value={articleData.content}
-                    onChange={(e) => handleInputChange('content')(e)}
-                    placeholder="Rédigez votre article..."
-                    rows={8}
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#074020] focus:ring-2 focus:ring-[#074020]/20 focus:outline-none resize-none"
+                    onChange={(val) => setArticleData(prev => ({ ...prev, content: val }))}
                     disabled={isLoading}
                   />
                 </div>
