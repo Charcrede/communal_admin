@@ -6,22 +6,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Plus, Image, Video, Music, Upload, Search, Edit, Trash2, Eye } from "lucide-react";
-import { CreateMediaData, Media } from "@/lib/types";
+import { CreateMediaData, Media, Rubric } from "@/lib/types";
 import { getToken } from "@/lib/auth";
 import axios from "axios";
 import { toast } from "sonner";
 
 export default function MediasPage() {
   const [medias, setMedias] = useState<Media[]>([]);
+  const [rubriques, setRubriques] = useState<Rubric[]>([]);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [mediaData, setMediaData] = useState<CreateMediaData>({
     title: "Titre du média",
-    description: "",
     youtubeUrl: "",
     file: null as any,
+    rubricId: "",
   });
 
   const apiUrl = process.env.NEXT_PUBLIC_API;
@@ -35,6 +37,17 @@ export default function MediasPage() {
       setMedias(response.data.data);
     } catch (error) {
       toast.error("Erreur lors du chargement des médias");
+    }
+  };
+
+  const fetchRubriques = async () => {
+    try {
+      const response = await axios.get(`${apiUrl}/rubrics/`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      setRubriques(response.data.data);
+    } catch (error) {
+      toast.error("Erreur lors du chargement des rubriques");
     }
   };
 
@@ -53,8 +66,8 @@ export default function MediasPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!mediaData.title.trim() || !mediaData.description.trim()) {
-      toast.error("Veuillez remplir le titre et la description");
+    if (!mediaData.title.trim()) {
+      toast.error("Veuillez remplir le titre du média");
       return;
     }
 
@@ -66,12 +79,16 @@ export default function MediasPage() {
     setIsLoading(true);
 
     try {
+      const rubricField = mediaData.rubricId ? { rubric_id: mediaData.rubricId } : {};
+
       // 🔹 Cas 1 : Upload d’un fichier
       if (mediaData.file) {
         const formData = new FormData();
         formData.append("title", mediaData.title);
-        formData.append("description", mediaData.description);
         formData.append("file", mediaData.file);
+        if (mediaData.rubricId) {
+          formData.append("rubric_id", mediaData.rubricId);
+        }
 
         await axios.post(`${apiUrl}/medias/`, formData, {
           headers: {
@@ -88,8 +105,8 @@ export default function MediasPage() {
           `${apiUrl}/medias/`,
           {
             title: mediaData.title,
-            description: mediaData.description,
             youtubeUrl: mediaData.youtubeUrl,
+            ...rubricField,
           },
           {
             headers: {
@@ -103,7 +120,7 @@ export default function MediasPage() {
       }
 
       // ✅ Réinitialisation
-      setMediaData({ title: "Titre du média", description: "", file: null as any, youtubeUrl: "" });
+      setMediaData({ title: "Titre du média", file: null as any, youtubeUrl: "", rubricId: "" });
       setShowCreateForm(false);
       fetchMedias();
     } catch (error: any) {
@@ -172,6 +189,7 @@ export default function MediasPage() {
 
   useEffect(() => {
     fetchMedias();
+    fetchRubriques();
   }, []);
 
   return (
@@ -220,18 +238,17 @@ export default function MediasPage() {
 
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* 📝 Champ description */}
+                {/* 📝 Sélection de rubrique */}
                 <div>
-                  <Label htmlFor="description" className="text-sm font-medium">
-                    Description :
+                  <Label className="text-sm font-medium">
+                    Rubrique (optionnelle) :
                   </Label>
-                  <Input
-                    id="description"
-                    value={mediaData.description}
-                    onChange={(e) => setMediaData(prev => ({ ...prev, description: e.target.value }))}
-                    placeholder="Décrivez ce média..."
-                    className="mt-1 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
-                    disabled={isLoading}
+                  <CustomSelect
+                    options={rubriques.map((rubrique) => ({ value: rubrique.id, label: rubrique.name }))}
+                    value={mediaData.rubricId}
+                    onSelect={(value) => setMediaData(prev => ({ ...prev, rubricId: value }))}
+                    placeholder="Sélectionner une rubrique"
+                    className="mt-1"
                   />
                 </div>
 
@@ -309,7 +326,7 @@ export default function MediasPage() {
                     variant="outline"
                     onClick={() => {
                       setShowCreateForm(false);
-                      setMediaData({ title: "Titre du média", description: "", file: null as any, youtubeUrl: "" });
+                      setMediaData({ title: "Titre du média", file: null as any, youtubeUrl: "" });
                     }}
                     disabled={isLoading}
                   >

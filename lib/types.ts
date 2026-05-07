@@ -55,9 +55,9 @@ export interface CreateRubricData {
 
 export interface CreateMediaData {
   title: string;
-  description: string;
   youtubeUrl: string;
   file: File;
+  rubricId?: string;
 }
 
 export interface CreateAdminData {
