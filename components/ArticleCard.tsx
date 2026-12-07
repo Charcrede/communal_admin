@@ -1,108 +1,66 @@
-'use client';
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Newspaper, Edit, Trash2 } from 'lucide-react';
-import { Article, Media } from '@/lib/types';
+"use client";
+
+import { useState } from "react";
+import { FileText, Images, Pencil, Play, Trash2 } from "lucide-react";
+import { articleState, portoNovoDateTime, stateLabels } from "@/lib/editorial";
+import type { Article, Media } from "@/lib/types";
 
 interface ArticleCardProps {
   article: Article;
-  activeMediaIndex: number;
-  openMediaModal: (media: Media[]) => void;
-  setActiveMediaIndex: (index: number) => void;
-  handleDelete: (id: string) => void;
+  openMediaModal: (media: Media[], index: number) => void;
+  handleDelete?: (id: string) => void;
+  onEdit?: () => void;
 }
 
-export default function ArticleCardContent({ article, activeMediaIndex, openMediaModal, setActiveMediaIndex, handleDelete }: ArticleCardProps) {
-    const [isExpanded, setIsExpanded] = useState(false);
+export default function ArticleCard({ article, openMediaModal, handleDelete, onEdit }: ArticleCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const media = (article.media ?? []).filter(item => item.url);
+  const imageIndex = media.findIndex(item => item.type === "image");
+  const coverIndex = imageIndex < 0 ? 0 : imageIndex;
+  const cover = media[coverIndex];
+  const plainText = article.content?.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() ?? "";
+  const summary = article.head || plainText.slice(0, 180);
+  const date = new Date(article.created_at);
+  const state = articleState(article);
 
-    const toggleExpand = () => setIsExpanded(!isExpanded);
-
-    const displayContent =
-        article.content.length > 200 && !isExpanded
-            ? `${article.content.substring(0, 200)}...`
-            : article.content;
-
-    return (
-        <Card key={article.id} className="border-0 shadow-md hover:shadow-lg transition-shadow">
-            <CardHeader>
-                <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-4">
-                        <div className="p-3 bg-green-100 text-green-600 rounded-lg">
-                            <Newspaper className="w-6 h-6" />
-                        </div>
-                        <div className="flex-1">
-                            <CardTitle className="text-xl font-semibold text-gray-900 mb-2">
-                                {article.title}
-                            </CardTitle>
-                        </div>
-                    </div>
-                    <div className="flex gap-1">
-                        <button className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors">
-                            <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={() => handleDelete(article.id)}
-                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                    <span>Rubrique: {article.rubric?.name || "Non définie"}</span>
-                    <span>•</span>
-                    <span>Créé le {new Date(article.created_at).toLocaleDateString('fr-FR')}</span>
-                </div>
-            </CardHeader>
-            <CardContent>
-                <p className="text-gray-600 font-semibold italic mb-2">
-                    {article.head}
-                </p>
-                <p className="text-gray-600 leading-relaxed mb-2">
-                    {displayContent}
-                </p>
-
-                {article.content.length > 200 && (
-                    <button
-                        onClick={toggleExpand}
-                        className="text-green-600 font-medium text-sm hover:underline focus:outline-none"
-                    >
-                        {isExpanded ? 'Réduire' : 'Lire plus'}
-                    </button>
-                )}
-
-                {article.media && article.media.length > 0 && (
-                    <div
-                        className="flex items-center gap-2 text-sm text-gray-500 cursor-pointer mt-4"
-                        onClick={() => openMediaModal(article.media)}
-                    >
-                        {article.media.map((media, index) => (
-                            <div
-                                key={index}
-                                onClick={() => setActiveMediaIndex(index)}
-                                className={`aspect-square max-w-10 max-h-10 w-auto h-auto rounded-md overflow-hidden cursor-pointer border ${activeMediaIndex === index ? 'border-green-500' : 'border-transparent'
-                                    }`}
-                            >
-                                {media.type === 'video' ? (
-                                    <video
-                                        src={media.url}
-                                        className="w-full h-full object-cover"
-                                        muted
-                                        autoPlay
-                                    />
-                                ) : (
-                                    <img
-                                        src={media.url}
-                                        alt={`thumb-${index}`}
-                                        className="w-full h-full object-cover"
-                                    />
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </CardContent>
-        </Card>
-    );
+  return (
+    <article className="admin-card admin-article-card">
+      {cover ? (
+        <button className="admin-article-cover" type="button" onClick={() => openMediaModal(media, coverIndex)}
+          aria-label={"Voir les médias de " + article.title}>
+          {cover.type === "image" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover.url} alt="" loading="lazy" />
+          ) : cover.type === "video" ? (
+            <><video src={cover.url} preload="metadata" muted /><Play size={28} className="admin-article-play" /></>
+          ) : <FileText size={28} />}
+          <span className="admin-cover-count"><Images size={14} /> {media.length}</span>
+        </button>
+      ) : <div className="admin-article-cover admin-article-placeholder"><FileText size={28} aria-hidden="true" /></div>}
+      <div className="admin-article-copy">
+        <div className="editorial-card-state" data-state={state}>
+          {stateLabels[state]}
+          {state === "scheduled" && article.publish_at && (
+            <time dateTime={article.publish_at}> · {portoNovoDateTime(article.publish_at).replace("T", " à ")} (Bénin)</time>
+          )}
+        </div>
+        <p className="admin-article-meta">
+          {article.rubric?.name && <span>{article.rubric.name}</span>}
+          {!Number.isNaN(date.getTime()) && <time dateTime={article.created_at}>{date.toLocaleDateString("fr-FR")}</time>}
+        </p>
+        <h2>{article.title}</h2>
+        {summary && <p className="admin-article-summary">{expanded ? (plainText || summary) : summary}</p>}
+        <footer>
+          {plainText && plainText !== summary && (
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Réduire" : "Lire l’article"}
+            </button>
+          )}
+          {onEdit && <button type="button" className="editorial-inline-action" onClick={onEdit}><Pencil size={15} /> Modifier</button>}
+          {handleDelete && <button type="button" className="admin-article-delete" onClick={() => handleDelete(article.id)}
+            aria-label={"Supprimer « " + article.title + " »"}><Trash2 size={17} /></button>}
+        </footer>
+      </div>
+    </article>
+  );
 }

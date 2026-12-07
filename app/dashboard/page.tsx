@@ -1,201 +1,184 @@
 "use client";
 
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Toaster, toast } from "sonner";
-import { getRole, getToken } from "@/lib/auth";
-import { DashboardOverview } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
-import axios from "axios";
-
-import { FileText, FolderOpen, Image, Users, TrendingUp, Activity, TrendingDown, Shield, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import axios from "axios";
+import { ArrowUpRight, FileText, FolderOpen, Image, LayoutTemplate, Megaphone, Users } from "lucide-react";
+import { getRole, getToken } from "@/lib/auth";
+import type { DashboardOverview, RubricAnalytics, ViewPeriod } from "@/lib/types";
+import { RubricViewsChart } from "@/components/RubricViewsChart";
+import { formatDate } from "@/lib/utils";
 
+const apiUrl = process.env.NEXT_PUBLIC_API;
+const counts = new Intl.NumberFormat("fr-FR");
+const dates = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+const periods = [
+  { key: "week", label: "Semaine" },
+  { key: "month", label: "Mois" },
+  { key: "year", label: "Année" },
+] as const;
+
+const shortcuts = [
+  { title: "Articles", href: "/dashboard/articles", icon: FileText },
+  { title: "Médias", href: "/dashboard/medias", icon: Image },
+  { title: "Rubriques", href: "/dashboard/rubriques", icon: FolderOpen },
+  { title: "Accueil du site", href: "/dashboard/accueil", icon: LayoutTemplate },
+  { title: "Publicités", href: "/dashboard/publicites", icon: Megaphone },
+];
+
+const activityIcons = { article: FileText, rubric: FolderOpen, media: Image };
+
+function RankingBars({ rows, empty }: {
+  rows: { id: string; name: string; value: number }[];
+  empty: string;
+}) {
+  const ranked = [...rows].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "fr"));
+  const total = ranked.reduce((sum, row) => sum + row.value, 0);
+
+  if (!total) return <p className="admin-chart-empty">{empty}</p>;
+
+  return (
+    <ol className="admin-chart-rows">
+      {ranked.map(({ id, name, value }) => (
+        <li key={id}>
+          <div className="admin-chart-label"><span>{name}</span><strong>{counts.format(value)} <small>· {Math.round(value / total * 100)} %</small></strong></div>
+          <div className="admin-chart-track" aria-hidden="true">
+            <span style={{ width: (value / total) * 100 + "%" }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function DashboardPage() {
-  const apiUrl = process.env.NEXT_PUBLIC_API;
-  const [stats, setStats] = useState<DashboardOverview | null>(null);
-  const fetchData = async (query: string = "") => {
-    try {
-      const [dashboard] = await Promise.all([
-        axios.get(`${apiUrl}/dashboard/${getRole() === "super_admin" ? 'super' : 'admin'}`, {
-          headers: { Authorization: `Bearer ${getToken()}` },
-        }),
-      ]);
-      console.log(dashboard.data);
-      setStats(dashboard.data.data);
-    } catch (error) {
-      toast.error("Erreur lors du chargement des données");
-    }
-  };
+  const [overview, setOverview] = useState<DashboardOverview["overview"] | null>(null);
+  const [analytics, setAnalytics] = useState<RubricAnalytics | null>(null);
+  const [activityLoaded, setActivityLoaded] = useState(false);
+  const [analyticsStatus, setAnalyticsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+  const [period, setPeriod] = useState<ViewPeriod>("week");
+
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    if (!apiUrl) {
+      setAnalyticsStatus("error");
+      setActivityLoaded(true);
+      return () => controller.abort();
+    }
+
+    const options = { headers: { Authorization: "Bearer " + getToken() }, signal: controller.signal };
+    const scope = getRole() === "super_admin" ? "super" : "admin";
+    void axios.get<{ data: DashboardOverview }>(apiUrl + "/dashboard/" + scope, options)
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setOverview(data.data.overview);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOverview(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setActivityLoaded(true);
+      });
+
+    void axios.get<{ data: RubricAnalytics }>(apiUrl + "/dashboard/rubrics", options)
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setAnalytics(data.data);
+        setAnalyticsStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAnalyticsStatus("error");
+      });
+
+    return () => controller.abort();
+  }, [attempt]);
+
+  const activity = overview?.lasts ?? overview?.recent ?? [];
+  const sortedActivity = activity.filter(item => item.time).sort(
+    (a, b) => Date.parse(b.time!) - Date.parse(a.time!)
+  ).slice(0, 5);
+
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-[#074020] font-sofia">
-              Tableau de bord
-            </h1>
-            <p className="text-gray-600 mt-1">
-              Vue d'ensemble de votre système d'administration
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Activity className="w-4 h-4" />
-            Dernière mise à jour: { formatDate(new Date().toLocaleString('fr-FR')) }
-          </div>
+    <div className="admin-overview">
+      <header className="admin-page-heading">
+        <div><h1>Tableau de bord</h1><p>Publications et audience par rubrique.</p></div>
+      </header>
+
+      {analyticsStatus === "loading" && <p className="admin-panel" role="status">Chargement des statistiques…</p>}
+      {analyticsStatus === "error" && (
+        <div className="admin-panel" role="status">
+          <p>Les statistiques par rubrique sont indisponibles.</p>
+          <button type="button" className="admin-action" onClick={() => {
+            setAnalyticsStatus("loading");
+            setAttempt(value => value + 1);
+          }}>Réessayer</button>
         </div>
+      )}
 
-        {/* Stats Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {stats?.overview?.counts?.map((stat) => (
-            <Card key={stat.title} className="border-0 shadow-md hover:shadow-lg transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">
-                  {stat.title}
-                </CardTitle>
-                <div className={`p-2 rounded-full ${stat.color}`}>
-                  {stat.icon === 'FileText' ? <FileText className="w-4 h-4" /> :
-                    stat.icon === 'FolderOpen' ? <FolderOpen className="w-4 h-4" /> :
-                      stat.icon === 'Image' ? <Image className="w-4 h-4" /> :
-                        <Users className="w-4 h-4" />}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-gray-900 font-sofia">
-                  {stat.value}
-                </div>
-                {stat.title !== 'Administrateurs' ? (
-                  <p className="text-xs text-gray-500 flex items-center mt-1">
-                    {stat.trend == "increase" ? (
-                      <span className="text-green-600 flex items-center">
-                        <TrendingUp className="w-3 h-3 mr-1" />
-                      </span>
-                    ) : stat.trend == "decrease" ? (
-                      <span className="text-red-600 flex items-center">
-                        <TrendingDown className="w-3 h-3 mr-1" />
-                      </span>
-                    ) : null}
-
-                    {stat.change}
-                  </p>
-                ) : (
-                  <p className="text-xs text-gray-500 flex items-center mt-1">
-                    <span className="text-red-600 flex items-center">
-                      <ShieldCheck className="w-3 h-3 mr-1" />
-                    </span>
-                    {stat.change.split('/')[0]}
-                    <span className="text-green-600 flex items-center">
-                      <Shield className="w-3 h-3 mx-1" />
-                    </span>
-                    {stat.change.split('/')[1]}
-
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Main Content Grid */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Recent Activity */}
-          <Card className="lg:col-span-2 border-0 shadow-md">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold text-[#074020] font-sofia">
-                Activité récente
-              </CardTitle>
-              <CardDescription>
-                Les dernières actions effectuées sur la plateforme
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {stats?.overview?.lasts?.map((activity, index) => (
-                  <div key={index} className="flex items-start gap-4 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
-                    <div className={`p-2 rounded-full ${activity.type === 'article' ? 'bg-green-100 text-green-600' :
-                      activity.type === 'rubric' ? 'bg-blue-100 text-blue-600' :
-                        activity.type === 'media' ? 'bg-purple-100 text-purple-600' :
-                          'bg-orange-100 text-orange-600'
-                      }`}>
-                      {activity.type === 'article' ? <FileText className="w-4 h-4" /> :
-                        activity.type === 'rubric' ? <FolderOpen className="w-4 h-4" /> :
-                          activity.type === 'media' ? <Image className="w-4 h-4" /> :
-                            <Users className="w-4 h-4" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900">
-                        {activity.action}
-                      </p>
-                      <p className="text-sm text-gray-600 truncate">
-                        {activity.title}
-                      </p>
-                      <p className="text-xs text-gray-400 mt-1">
-                        {formatDate(activity.time)}
-                      </p>
-                    </div>
-                  </div>
+      {analytics && (
+        <div className="admin-chart-grid">
+          <section className="admin-panel admin-chart admin-chart-views" aria-labelledby="vues-par-rubrique">
+            <header className="admin-chart-heading">
+              <div>
+                <h2 id="vues-par-rubrique">Vues par rubrique</h2>
+                <p aria-live="polite">
+                  Du {dates.format(new Date(analytics.periods[period]))} au {dates.format(new Date(analytics.periods.today))}
+                </p>
+              </div>
+              <div className="admin-period-control" role="group" aria-label="Période des vues">
+                {periods.map(({ key, label }) => (
+                  <button key={key} type="button" aria-pressed={key === period} onClick={() => setPeriod(key)}>{label}</button>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          {/* <Card className="border-0 shadow-md">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold text-[#074020] font-sofia">
-                Actions rapides
-              </CardTitle>
-              <CardDescription>
-                Accès direct aux fonctionnalités principales
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <button className="w-full flex items-center gap-3 p-3 text-left rounded-lg border border-gray-200 hover:border-[#074020] hover:bg-[#074020]/5 transition-all">
-                <div className="p-2 bg-green-100 text-green-600 rounded-lg">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">Créer un article</p>
-                  <p className="text-xs text-gray-500">Nouveau contenu</p>
-                </div>
-              </button>
-              <button className="w-full flex items-center gap-3 p-3 text-left rounded-lg border border-gray-200 hover:border-[#074020] hover:bg-[#074020]/5 transition-all">
-                <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
-                  <FolderOpen className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">Nouvelle rubrique</p>
-                  <p className="text-xs text-gray-500">Organiser le contenu</p>
-                </div>
-              </button>
-              <button className="w-full flex items-center gap-3 p-3 text-left rounded-lg border border-gray-200 hover:border-[#074020] hover:bg-[#074020]/5 transition-all">
-                <div className="p-2 bg-purple-100 text-purple-600 rounded-lg">
-                  <Image className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">Ajouter des médias</p>
-                  <p className="text-xs text-gray-500">Images et vidéos</p>
-                </div>
-              </button>
-              <button className="w-full flex items-center gap-3 p-3 text-left rounded-lg border border-gray-200 hover:border-[#074020] hover:bg-[#074020]/5 transition-all">
-                <div className="p-2 bg-orange-100 text-orange-600 rounded-lg">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">Gérer les admins</p>
-                  <p className="text-xs text-gray-500">Permissions et accès</p>
-                </div>
-              </button>
-            </CardContent>
-          </Card> */}
+            </header>
+            <RubricViewsChart analytics={analytics} period={period} />
+          </section>
+          <section className="admin-panel admin-chart admin-chart-articles" aria-labelledby="articles-par-rubrique">
+            <header className="admin-chart-heading">
+              <div>
+                <h2 id="articles-par-rubrique">Articles par rubrique</h2>
+                <p>Nombre et part des publications</p>
+              </div>
+            </header>
+            <RankingBars rows={analytics.rubrics.map(row => ({ ...row, value: row.articles }))}
+              empty="Aucun article publié pour le moment." />
+          </section>
         </div>
+      )}
+
+      <div className="admin-overview-grid">
+        <section className="admin-panel" aria-labelledby="activite">
+          <h2 id="activite">Activité récente</h2>
+          {sortedActivity.length ? (
+            <ul className="admin-activity">
+              {sortedActivity.map((item, index) => {
+                const Icon = activityIcons[item.type as keyof typeof activityIcons] || Users;
+                return (
+                  <li key={item.type + "-" + item.time + "-" + index}>
+                    <Icon size={17} aria-hidden="true" />
+                    <div><strong>{item.title || item.action}</strong><p>{item.action} · {formatDate(item.time!)}</p></div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="admin-overview-empty">
+              {activityLoaded ? overview ? "Aucune activité récente." : "Activité momentanément indisponible." : "Chargement de l’activité…"}
+            </p>
+          )}
+        </section>
+        <section className="admin-panel" aria-labelledby="raccourcis">
+          <h2 id="raccourcis">Accès rapides</h2>
+          <div className="admin-shortcuts">
+            {shortcuts.map(({ title, href, icon: Icon }) => (
+              <Link key={href} href={href}>
+                <Icon size={17} aria-hidden="true" /><strong>{title}</strong><ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

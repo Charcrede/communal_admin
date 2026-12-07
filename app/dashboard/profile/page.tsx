@@ -1,17 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, Shield, ShieldCheck, Edit } from "lucide-react";
 import { Admin } from "@/lib/types";
-import { getToken } from "@/lib/auth";
+import { getAdmin, getToken } from "@/lib/auth";
 import axios from "axios";
 import { toast } from "sonner";
 import PasswordUpdateForm from "@/components/PasswordUpdateForm";
 
-export default function AdministrateursPage() {
+export default function ProfilePage() {
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [storedAdmin, setStoredAdmin] = useState<{ id?: string } | null>(null);
   const [showUpdateForm, setShowUpdateForm] = useState(false);
@@ -20,8 +19,7 @@ export default function AdministrateursPage() {
 
   // Lecture safe du localStorage côté client
   useEffect(() => {
-    const adminFromStorage = localStorage.getItem("admin");
-    if (adminFromStorage) setStoredAdmin(JSON.parse(adminFromStorage));
+    setStoredAdmin(getAdmin());
   }, []);
 
   const fetchAdmin = async () => {
@@ -46,10 +44,9 @@ export default function AdministrateursPage() {
       await axios.patch(`${apiUrl}/admins/${admin.id}`, { password: newPassword }, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
-      toast.success("Mot de passe mis à jour avec succès !");
       setShowUpdateForm(false);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Erreur lors de la mise à jour du mot de passe");
+      throw new Error(error?.response?.data?.message || "Erreur lors de la mise à jour du mot de passe");
     }
   };
 
@@ -64,7 +61,7 @@ export default function AdministrateursPage() {
         );
       case 'admin':
         return (
-          <Badge className="bg-[#074020] hover:bg-[#074020]/90 text-white">
+          <Badge className="bg-[#343b52] hover:bg-[#343b52]/90 text-white">
             <Shield className="w-3 h-3 mr-1" />
             Admin
           </Badge>
@@ -80,15 +77,12 @@ export default function AdministrateursPage() {
   };
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="admin-page-heading">
           <div>
-            <h1 className="text-3xl font-bold text-[#074020] font-sofia uppercase">
-              Profil administrateur
-            </h1>
+            <h1>Mon profil</h1>
             <p className="text-gray-600 mt-1">
-              Gérez les accès et permissions de votre équipe
+              Consultez votre compte et modifiez votre mot de passe.
             </p>
           </div>
         </div>
@@ -101,7 +95,7 @@ export default function AdministrateursPage() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {admin && (
-            <Card key={admin.id} className="border-0 shadow-md hover:shadow-lg transition-shadow">
+            <Card key={admin.id} className="admin-card">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -112,8 +106,9 @@ export default function AdministrateursPage() {
                   </div>
                   <div className="flex gap-1">
                     <button
+                      type="button" aria-label="Modifier le mot de passe"
                       onClick={() => setShowUpdateForm(true)}
-                      className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors"
+                      className="p-2 text-gray-400 hover:text-[#343b52] hover:bg-gray-100 rounded-lg transition-colors"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
@@ -141,6 +136,5 @@ export default function AdministrateursPage() {
           )}
         </div>
       </div>
-    </DashboardLayout>
   );
 }

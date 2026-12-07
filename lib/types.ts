@@ -10,7 +10,10 @@ export interface Article {
   id: string;
   title: string;
   content: string;
-  rubric_id: string;
+  rubric_id: string | null;
+  created_by: string;
+  status?: "draft" | "scheduled" | "published";
+  publish_at?: string | null;
   head: string;
   rubric?: Rubric;
   media: Media[];
@@ -21,7 +24,7 @@ export interface Article {
 export interface Media {
   id: string;
   title: string;
-  description: string;
+  description: string | null;
   type: 'image' | 'video' | 'audio';
   url: string;
   youtubeUrl?: string;
@@ -67,26 +70,29 @@ export interface CreateAdminData {
   role: 'admin' | 'super_admin';
 }
 
-export interface DashboardOverview {
-  overview: {
-    counts : [
-      {
-        title : string,
-        value : string,
-        change : string,
-        icon : any,
-        color : string,
-        trend : string,
-      }
-    ], 
-    lasts : [
-      {
-        title : string,
-        type : string,
-        action: string,
-        time : string,
-      }
-    ]
-}
+interface DashboardActivity {
+  title: string | null;
+  type: string;
+  action: string;
+  time: string | null;
 }
 
+export interface DashboardOverview {
+  overview: {
+    lasts?: DashboardActivity[];
+    recent?: DashboardActivity[];
+  };
+}
+
+export type ViewPeriod = "week" | "month" | "year";
+
+export interface RubricAnalytics {
+  periods: Record<ViewPeriod | "today", string>;
+  timeline: { day: string; rubricId: string; views: number }[];
+  rubrics: {
+    id: string;
+    name: string;
+    articles: number;
+    views: Record<ViewPeriod, number>;
+  }[];
+}

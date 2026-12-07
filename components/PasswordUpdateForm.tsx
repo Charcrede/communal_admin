@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner"; // import du toast
 
-export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { currentPassword: string, newPassword: string }) => void }) {
+export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { currentPassword: string, newPassword: string }) => Promise<void> }) {
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -38,9 +38,9 @@ export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { cu
   };
 
   return (
-    <Card className="border-0 shadow-lg">
+    <Card className="admin-card">
       <CardHeader>
-        <CardTitle className="text-xl font-bold text-[#940806] font-sofia uppercase">
+        <CardTitle className="text-xl font-bold text-[#343b52]">
           Modifier votre mot de passe
         </CardTitle>
         <CardDescription>
@@ -53,17 +53,17 @@ export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { cu
             <Label htmlFor="currentPassword" className="text-sm font-medium">Mot de passe actuel :</Label>
             <div className="relative mt-1">
               <Input
-                id="currentPassword"
+                id="currentPassword" autoComplete="current-password" required
                 type={showCurrent ? "text" : "password"}
                 value={passwordData.currentPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
                 placeholder="••••••••"
-                className="pr-12 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                className="pr-12 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                 disabled={isLoading}
               />
               <button
                 type="button"
-                onClick={() => setShowCurrent(!showCurrent)}
+                aria-label={showCurrent ? "Masquer le mot de passe actuel" : "Afficher le mot de passe actuel"} onClick={() => setShowCurrent(!showCurrent)}
                 className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600"
                 disabled={isLoading}
               >
@@ -76,17 +76,17 @@ export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { cu
             <Label htmlFor="newPassword" className="text-sm font-medium">Nouveau mot de passe :</Label>
             <div className="relative mt-1">
               <Input
-                id="newPassword"
+                id="newPassword" autoComplete="new-password" required
                 type={showNew ? "text" : "password"}
                 value={passwordData.newPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
                 placeholder="••••••••"
-                className="pr-12 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                className="pr-12 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                 disabled={isLoading}
               />
               <button
                 type="button"
-                onClick={() => setShowNew(!showNew)}
+                aria-label={showNew ? "Masquer le nouveau mot de passe" : "Afficher le nouveau mot de passe"} onClick={() => setShowNew(!showNew)}
                 className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600"
                 disabled={isLoading}
               >
@@ -99,17 +99,17 @@ export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { cu
             <Label htmlFor="confirmNewPassword" className="text-sm font-medium">Confirmer le nouveau mot de passe :</Label>
             <div className="relative mt-1">
               <Input
-                id="confirmNewPassword"
+                id="confirmNewPassword" autoComplete="new-password" required
                 type={showConfirm ? "text" : "password"}
                 value={passwordData.confirmNewPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, confirmNewPassword: e.target.value }))}
                 placeholder="••••••••"
-                className="pr-12 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                className="pr-12 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                 disabled={isLoading}
               />
               <button
                 type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
+                aria-label={showConfirm ? "Masquer la confirmation" : "Afficher la confirmation"} onClick={() => setShowConfirm(!showConfirm)}
                 className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600"
                 disabled={isLoading}
               >
@@ -121,7 +121,7 @@ export default function ChangePasswordForm({ onSubmit }: { onSubmit: (data: { cu
           <div className="flex justify-end gap-3">
             <Button
               type="submit"
-              className="bg-[#074020] hover:bg-[#074020]/90 text-white font-bold uppercase"
+              className="bg-[#343b52] hover:bg-[#343b52]/90 text-white font-bold uppercase"
               disabled={isLoading}
             >
               {isLoading ? "Modification..." : "Modifier le mot de passe"}

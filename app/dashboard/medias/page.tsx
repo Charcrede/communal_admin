@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +32,9 @@ export default function MediasPage() {
       const response = await axios.get(`${apiUrl}/medias/`, {
         headers: { Authorization: `Bearer ${getToken()}` }
       });
-      console.log(response.data);
-      setMedias(response.data.data);
+      const items = response.data.data;
+      if (!Array.isArray(items)) throw new Error("Liste des médias invalide");
+      setMedias(items);
     } catch (error) {
       toast.error("Erreur lors du chargement des médias");
     }
@@ -184,7 +184,7 @@ export default function MediasPage() {
 
   const filteredMedias = medias.filter(media =>
     media.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    media.description.toLowerCase().includes(searchTerm.toLowerCase())
+    (media.description ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   useEffect(() => {
@@ -193,21 +193,18 @@ export default function MediasPage() {
   }, []);
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="admin-page-heading">
           <div>
-            <h1 className="text-3xl font-bold text-[#074020] font-sofia uppercase">
-              Gestion des Médias
-            </h1>
+            <h1>Médias</h1>
             <p className="text-gray-600 mt-1">
               Gérez vos images, vidéos et fichiers audio
             </p>
           </div>
           <Button
             onClick={() => setShowCreateForm(true)}
-            className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+            className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
             Nouveau média
@@ -221,14 +218,14 @@ export default function MediasPage() {
             placeholder="Rechercher un média..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+            className="pl-10 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
           />
         </div> */}
 
         {showCreateForm && (
-          <Card className="border-0 shadow-lg">
+          <Card className="admin-card">
             <CardHeader>
-              <CardTitle className="text-xl font-bold text-[#940806] font-sofia uppercase">
+              <CardTitle className="text-xl font-bold text-[#343b52]">
                 Ajouter un nouveau média
               </CardTitle>
               <CardDescription>
@@ -263,7 +260,7 @@ export default function MediasPage() {
                     value={mediaData.youtubeUrl}
                     onChange={(e) => setMediaData(prev => ({ ...prev, youtubeUrl: e.target.value }))}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="mt-1 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                    className="mt-1 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                     disabled={isLoading}
                   />
                 </div>
@@ -334,7 +331,7 @@ export default function MediasPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-[#074020] hover:bg-[#074020]/90 text-white font-bold uppercase"
+                    className="bg-[#343b52] hover:bg-[#343b52]/90 text-white font-bold uppercase"
                     disabled={isLoading}
                   >
                     {isLoading ? "Envoi..." : "Créer"}
@@ -349,7 +346,7 @@ export default function MediasPage() {
         {/* Medias Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredMedias.map((media) => (
-            <Card key={media.id} className="border-0 shadow-md hover:shadow-lg transition-shadow overflow-hidden">
+            <Card key={media.id} className="admin-card overflow-hidden">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -367,10 +364,10 @@ export default function MediasPage() {
                   </div>
 
                   <div className="flex gap-1">
-                    <button className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors">
+                    <button className="p-2 text-gray-400 hover:text-[#343b52] hover:bg-gray-100 rounded-lg transition-colors">
                       <Eye className="w-4 h-4" />
                     </button>
-                    <button className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors">
+                    <button className="p-2 text-gray-400 hover:text-[#343b52] hover:bg-gray-100 rounded-lg transition-colors">
                       <Edit className="w-4 h-4" />
                     </button>
                     <button
@@ -428,7 +425,7 @@ export default function MediasPage() {
         </div>
 
         {filteredMedias.length === 0 && (
-          <Card className="border-0 shadow-md">
+          <Card className="admin-card">
             <CardContent className="text-center py-12">
               <Image className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -443,7 +440,7 @@ export default function MediasPage() {
               {!searchTerm && (
                 <Button
                   onClick={() => setShowCreateForm(true)}
-                  className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+                  className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Uploader mon premier média
@@ -453,6 +450,5 @@ export default function MediasPage() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
   );
 }

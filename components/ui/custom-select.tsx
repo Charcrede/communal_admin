@@ -66,7 +66,7 @@ export function CustomSelect({
                 className={cn(
                   "w-full px-3 py-2 text-left hover:bg-gray-100 transition-colors",
                   "focus:outline-none focus:bg-gray-100",
-                  value === option.value && "bg-[#074020]/10 text-[#074020] font-medium"
+                  value === option.value && "bg-[#343b52]/10 text-[#343b52] font-medium"
                 )}
               >
                 {option.label}

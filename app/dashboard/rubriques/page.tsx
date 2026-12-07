@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,21 +89,18 @@ export default function RubriquesPage() {
   }, []);
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="admin-page-heading">
           <div>
-            <h1 className="text-3xl font-bold text-[#074020] font-sofia uppercase">
-              Gestion des Rubriques
-            </h1>
+            <h1>Rubriques</h1>
             <p className="text-gray-600 mt-1">
               Organisez et structurez vos contenus par catégories
             </p>
           </div>
           <Button
             onClick={() => setShowCreateForm(true)}
-            className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+            className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
             Nouvelle rubrique
@@ -118,15 +114,15 @@ export default function RubriquesPage() {
             placeholder="Rechercher une rubrique..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+            className="pl-10 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
           />
         </div>
 
         {/* Create Form */}
         {showCreateForm && (
-          <Card className="border-0 shadow-lg">
+          <Card className="admin-card">
             <CardHeader>
-              <CardTitle className="text-xl font-bold text-[#940806] font-sofia uppercase">
+              <CardTitle className="text-xl font-bold text-[#343b52]">
                 Créer une nouvelle rubrique
               </CardTitle>
               <CardDescription>
@@ -144,7 +140,7 @@ export default function RubriquesPage() {
                     value={rubricData.name}
                     onChange={(e) => setRubricData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="Entrez le nom de la rubrique"
-                    className="mt-1 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                    className="mt-1 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                     disabled={isLoading}
                   />
                 </div>
@@ -159,7 +155,7 @@ export default function RubriquesPage() {
                     onChange={(e) => setRubricData(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="Décrivez cette rubrique..."
                     rows={4}
-                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#074020] focus:ring-2 focus:ring-[#074020]/20 focus:outline-none resize-none"
+                    className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-xl focus:border-[#343b52] focus:ring-2 focus:ring-[#343b52]/20 focus:outline-none resize-none"
                     disabled={isLoading}
                   />
                 </div>
@@ -178,7 +174,7 @@ export default function RubriquesPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-[#074020] hover:bg-[#074020]/90 text-white font-bold uppercase"
+                    className="bg-[#343b52] hover:bg-[#343b52]/90 text-white font-bold uppercase"
                     disabled={isLoading}
                   >
                     {isLoading ? "Création..." : "Créer"}
@@ -192,7 +188,7 @@ export default function RubriquesPage() {
         {/* Rubriques List */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredRubriques.map((rubrique) => (
-            <Card key={rubrique.id} className="border-0 shadow-md hover:shadow-lg transition-shadow">
+            <Card key={rubrique.id} className="admin-card">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
@@ -210,7 +206,7 @@ export default function RubriquesPage() {
                   </div>
                   
                   <div className="flex gap-1">
-                    <button className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors">
+                    <button className="p-2 text-gray-400 hover:text-[#343b52] hover:bg-gray-100 rounded-lg transition-colors">
                       <Edit className="w-4 h-4" />
                     </button>
                     <button 
@@ -232,7 +228,7 @@ export default function RubriquesPage() {
         </div>
 
         {filteredRubriques.length === 0 && (
-          <Card className="border-0 shadow-md">
+          <Card className="admin-card">
             <CardContent className="text-center py-12">
               <FolderOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -247,7 +243,7 @@ export default function RubriquesPage() {
               {!searchTerm && (
                 <Button
                   onClick={() => setShowCreateForm(true)}
-                  className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+                  className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Créer ma première rubrique
@@ -257,6 +253,5 @@ export default function RubriquesPage() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
   );
 }

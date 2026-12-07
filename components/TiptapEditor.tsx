@@ -33,14 +33,14 @@ export default function TiptapEditor({ value, onChange, disabled }: TiptapEditor
     <button
       type="button"
       onMouseDown={(e) => { e.preventDefault(); action(); }}
-      className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${isActive ? "bg-gray-200 text-[#074020]" : "text-gray-600"}`}
+      className={`p-1.5 rounded hover:bg-gray-200 transition-colors ${isActive ? "bg-gray-200 text-[#343b52]" : "text-gray-600"}`}
     >
       {icon}
     </button>
   );
 
   return (
-    <div className={`mt-1 border rounded-xl overflow-hidden ${disabled ? "opacity-60 pointer-events-none" : "border-gray-200 focus-within:border-[#074020] focus-within:ring-2 focus-within:ring-[#074020]/20"}`}>
+    <div className={`mt-1 border rounded-xl overflow-hidden ${disabled ? "opacity-60 pointer-events-none" : "border-gray-200 focus-within:border-[#343b52] focus-within:ring-2 focus-within:ring-[#343b52]/20"}`}>
       <div className="flex flex-wrap gap-1 p-2 border-b border-gray-200 bg-gray-50">
         {btn(() => editor.chain().focus().toggleBold().run(), editor.isActive("bold"), <Bold className="w-4 h-4" />)}
         {btn(() => editor.chain().focus().toggleItalic().run(), editor.isActive("italic"), <Italic className="w-4 h-4" />)}

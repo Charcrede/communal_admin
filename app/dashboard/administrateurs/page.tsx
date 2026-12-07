@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,7 +109,7 @@ export default function AdministrateursPage() {
         );
       case 'admin':
         return (
-          <Badge className="bg-[#074020] hover:bg-[#074020]/90 text-white">
+          <Badge className="bg-[#343b52] hover:bg-[#343b52]/90 text-white">
             <Shield className="w-3 h-3 mr-1" />
             Admin
           </Badge>
@@ -135,21 +134,18 @@ export default function AdministrateursPage() {
   }, []);
 
   return (
-    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="admin-page-heading">
           <div>
-            <h1 className="text-3xl font-bold text-[#074020] font-sofia uppercase">
-              Gestion des Administrateurs
-            </h1>
+            <h1>Administrateurs</h1>
             <p className="text-gray-600 mt-1">
               Gérez les accès et permissions de votre équipe
             </p>
           </div>
           <Button
             onClick={() => setShowCreateForm(true)}
-            className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+            className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
           >
             <Plus className="w-4 h-4 mr-2" />
             Nouvel administrateur
@@ -163,15 +159,15 @@ export default function AdministrateursPage() {
             placeholder="Rechercher un administrateur..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+            className="pl-10 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
           />
         </div>
 
         {/* Create Form */}
         {showCreateForm && (
-          <Card className="border-0 shadow-lg">
+          <Card className="admin-card">
             <CardHeader>
-              <CardTitle className="text-xl font-bold text-[#940806] font-sofia uppercase">
+              <CardTitle className="text-xl font-bold text-[#343b52]">
                 Créer un nouvel administrateur
               </CardTitle>
               <CardDescription>
@@ -190,7 +186,7 @@ export default function AdministrateursPage() {
                       value={adminData.name}
                       onChange={(e) => setAdminData(prev => ({ ...prev, name: e.target.value }))}
                       placeholder="Nom et prénom"
-                      className="mt-1 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                      className="mt-1 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                       disabled={isLoading}
                     />
                   </div>
@@ -205,7 +201,7 @@ export default function AdministrateursPage() {
                       value={adminData.email}
                       onChange={(e) => setAdminData(prev => ({ ...prev, email: e.target.value }))}
                       placeholder="admin@example.com"
-                      className="mt-1 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                      className="mt-1 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                       disabled={isLoading}
                     />
                   </div>
@@ -222,7 +218,7 @@ export default function AdministrateursPage() {
                       value={adminData.password}
                       onChange={(e) => setAdminData(prev => ({ ...prev, password: e.target.value }))}
                       placeholder="••••••••"
-                      className="pr-12 border-gray-200 focus:border-[#074020] focus:ring-[#074020]/20"
+                      className="pr-12 border-gray-200 focus:border-[#343b52] focus:ring-[#343b52]/20"
                       disabled={isLoading}
                     />
                     <button
@@ -255,11 +251,11 @@ export default function AdministrateursPage() {
                         value="admin"
                         checked={adminData.role === "admin"}
                         onChange={(e) => setAdminData(prev => ({ ...prev, role: e.target.value as "admin" | "super_admin" }))}
-                        className="w-4 h-4 text-[#074020] border-gray-300 focus:ring-[#074020]/20"
+                        className="w-4 h-4 text-[#343b52] border-gray-300 focus:ring-[#343b52]/20"
                         disabled={isLoading}
                       />
                       <div className="flex items-center gap-2">
-                        <Shield className="w-4 h-4 text-[#074020]" />
+                        <Shield className="w-4 h-4 text-[#343b52]" />
                         <div>
                           <p className="font-medium text-gray-900">Administrateur</p>
                           <p className="text-sm text-gray-500">Accès aux fonctionnalités de base</p>
@@ -302,7 +298,7 @@ export default function AdministrateursPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-[#074020] hover:bg-[#074020]/90 text-white font-bold uppercase"
+                    className="bg-[#343b52] hover:bg-[#343b52]/90 text-white font-bold uppercase"
                     disabled={isLoading}
                   >
                     {isLoading ? "Création..." : "Créer"}
@@ -316,14 +312,14 @@ export default function AdministrateursPage() {
         {/* Admins List */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredAdmins.map((admin) => (
-            <Card key={admin.id} className="border-0 shadow-md hover:shadow-lg transition-shadow">
+            <Card key={admin.id} className="admin-card">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     {/* <div className={`p-2 md:p-2 rounded-full ${
                       admin.role === 'super_admin' 
                         ? 'bg-[#940806]/10 text-[#940806]' 
-                        : 'bg-[#074020]/10 text-[#074020]'
+                        : 'bg-[#343b52]/10 text-[#343b52]'
                     }`}>
                       {admin.role === 'super_admin' ? (
                         <ShieldCheck className="w-6 h-6" />
@@ -340,7 +336,7 @@ export default function AdministrateursPage() {
                   </div>
                   
                   <div className="flex gap-1">
-                    <button onClick={() => setShowUpdateForm(true)} className="p-2 text-gray-400 hover:text-[#074020] hover:bg-gray-100 rounded-lg transition-colors">
+                    <button onClick={() => setShowUpdateForm(true)} className="p-2 text-gray-400 hover:text-[#343b52] hover:bg-gray-100 rounded-lg transition-colors">
                       <Edit className="w-4 h-4" />
                     </button>
                     <button 
@@ -378,7 +374,7 @@ export default function AdministrateursPage() {
         </div>
 
         {filteredAdmins.length === 0 && (
-          <Card className="border-0 shadow-md">
+          <Card className="admin-card">
             <CardContent className="text-center py-12">
               <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -393,7 +389,7 @@ export default function AdministrateursPage() {
               {!searchTerm && (
                 <Button
                   onClick={() => setShowCreateForm(true)}
-                  className="bg-[#074020] hover:bg-[#074020]/90 text-white"
+                  className="bg-[#343b52] hover:bg-[#343b52]/90 text-white"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Créer mon premier administrateur
@@ -403,6 +399,5 @@ export default function AdministrateursPage() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
   );
 }

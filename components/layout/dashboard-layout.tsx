@@ -1,18 +1,45 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { getRole, isAuthenticated } from "@/lib/auth";
 import { Sidebar } from "./sidebar";
 
-interface DashboardLayoutProps {
-  children: React.ReactNode;
-}
+export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [role, setRole] = useState<string | null>(null);
+  const [authorized, setAuthorized] = useState(false);
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.replace("/login");
+      return;
+    }
+    setRole(getRole());
+    setAuthorized(true);
+  }, [router]);
+
+  if (!authorized) {
+    return <p className="admin-session-state" role="status">Vérification de la session…</p>;
+  }
+
+  const teamRestricted = pathname.replace(/\/$/, "") === "/dashboard/administrateurs" && role !== "super_admin";
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="admin-shell">
+      <a className="admin-skip" href="#contenu-admin">Aller au contenu</a>
       <Sidebar />
-      <main className="mt-12 flex-1 overflow-hidden ml-0 md:ml-64 transition-all duration-300">
-        <div className="h-full px-4 py-6 md:px-8">
-          {children}
+      <main className="admin-main" id="contenu-admin" tabIndex={-1}>
+        <div className="admin-content">
+          {teamRestricted ? (
+            <section className="admin-denied">
+              <h1>Accès réservé</h1>
+              <p>Cette page est accessible aux super-administrateurs.</p>
+              <Link href="/dashboard" className="admin-action">Retour au tableau de bord</Link>
+            </section>
+          ) : children}
         </div>
       </main>
     </div>
