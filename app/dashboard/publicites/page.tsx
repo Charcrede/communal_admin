@@ -7,6 +7,7 @@ import { getToken } from "@/lib/auth";
 import { apiError, fromPortoNovo, placements, portoNovoDateTime } from "@/lib/editorial";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import CampaignImageField from "@/components/CampaignImageField";
 import { Label } from "@/components/ui/label";
 
 type Placement = typeof placements[number]["key"];
@@ -39,6 +40,7 @@ export default function AdvertisingPage() {
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
   const [formError, setFormError] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -58,6 +60,7 @@ export default function AdvertisingPage() {
   }, [refresh]);
 
   function open(campaign?: Campaign) {
+    setImageFile(null);
     setFormError("");
     setFeedback("");
     if (campaign) {
@@ -86,7 +89,16 @@ export default function AdvertisingPage() {
     setSaving(true);
     setFormError("");
     try {
-      const { id, title, image_url, target_url, enabled, placements } = form;
+      const { id, title, target_url, enabled, placements } = form;
+      let image_url = form.image_url.trim();
+      if (imageFile) {
+        const image = new FormData();
+        image.append("file", imageFile);
+        const { data } = await axios.post<{ data: { image_url: string } }>(api + "/advertising/image", image, { headers: headers() });
+        image_url = data.data.image_url;
+        field("image_url", image_url);
+        setImageFile(null);
+      }
       const data = { title, image_url, target_url, enabled, placements,
         starts_at: fromPortoNovo(starts), ends_at: fromPortoNovo(ends) };
       await axios.request({ url: api + "/advertising" + (id ? "/" + id : ""), method: id ? "PUT" : "POST", headers: headers(), data });
@@ -103,7 +115,7 @@ export default function AdvertisingPage() {
   return (
     <div className="space-y-5">
       <header className="admin-page-heading"><div><h1>Publicités</h1><p>Choisissez les pages et la période d’affichage de chaque campagne.</p></div>
-        <Button onClick={() => open()}><Plus size={16} className="mr-2" />Nouvelle campagne</Button>
+        <Button disabled={saving} onClick={() => open()}><Plus size={16} className="mr-2" />Nouvelle campagne</Button>
       </header>
 
       {form && <section className="admin-panel">
@@ -111,8 +123,9 @@ export default function AdvertisingPage() {
         <form onSubmit={save} className="mt-4">
           <fieldset disabled={saving} className="space-y-4">
             <div><Label htmlFor="ad-title">Nom de la campagne</Label><Input id="ad-title" required maxLength={150} value={form.title} onChange={e => field("title", e.target.value)} /></div>
+            <CampaignImageField url={form.image_url} file={imageFile}
+              onUrl={value => field("image_url", value)} onFile={setImageFile} />
             <div className="editorial-fields">
-              <div><Label htmlFor="ad-image">URL de l’image</Label><Input id="ad-image" type="url" required placeholder="https://…" value={form.image_url} onChange={e => field("image_url", e.target.value)} /></div>
               <div><Label htmlFor="ad-link">Lien de destination</Label><Input id="ad-link" type="url" required placeholder="https://…" value={form.target_url} onChange={e => field("target_url", e.target.value)} /></div>
               <div><Label htmlFor="ad-start">Début (heure du Bénin)</Label><Input id="ad-start" name="starts_at" type="datetime-local" required value={form.starts_at} onChange={e => field("starts_at", e.target.value)} /></div>
               <div><Label htmlFor="ad-end">Fin (heure du Bénin)</Label><Input id="ad-end" name="ends_at" type="datetime-local" required value={form.ends_at} onChange={e => field("ends_at", e.target.value)} /></div>
@@ -143,7 +156,7 @@ export default function AdvertisingPage() {
           <div className="editorial-campaign-heading"><h2>{campaign.title}</h2><span>{campaignStatus(campaign)}</span></div>
           <p className="editorial-help">Du {displayDate(campaign.starts_at)} au {displayDate(campaign.ends_at)} (Bénin)</p>
           <p className="editorial-help">{placements.filter(item => campaign.placements.includes(item.key)).map(item => item.label).join(" · ")}</p>
-          <Button type="button" variant="outline" className="mt-4" onClick={() => open(campaign)}>Modifier</Button>
+          <Button type="button" disabled={saving} variant="outline" className="mt-4" onClick={() => open(campaign)}>Modifier</Button>
         </article>)}
       </div>
     </div>
