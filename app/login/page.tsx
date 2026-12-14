@@ -45,8 +45,8 @@ export default function LoginPage() {
         <Image src="/vie-communale.webp" alt="" width={1080} height={720} priority />
       </div>
       <section className="admin-login-content">
-        <div className="admin-brand">
-          <Image src="/logo.png" alt="" width={39} height={39} />
+        <div className="admin-brand admin-login-brand">
+          <Image src="/logo.png" alt="" width={96} height={96} />
           <span>Communal Info<small>Espace rédaction</small></span>
         </div>
         <h1>Connexion</h1>

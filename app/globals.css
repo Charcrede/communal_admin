@@ -194,7 +194,11 @@
 .admin-login-cover { display: grid; place-items: center; background: #e2ede5; padding: clamp(12px, 4vw, 65px); }
 .admin-login-cover img { width: 100%; height: auto; max-width: 800px; }
 .admin-login-content { width: 100%; max-width: 500px; margin: auto; padding: clamp(22px, 5vw, 62px); }
-.admin-login-content h1 { margin-top: 26px; }
+.admin-login-brand { display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.admin-login-brand img { width: clamp(74px, 7vw, 96px); height: auto; aspect-ratio: 1; }
+.admin-login-brand > span { font-size: clamp(2rem, 4.3vw, 3.1rem); line-height: 1.05; }
+.admin-login-brand small { margin-top: 10px; font-size: clamp(.83rem, 1.4vw, 1rem); }
+.admin-login-content h1 { margin-top: 38px; }
 .admin-login-content > p { margin-top: 8px; color: var(--admin-muted); }
 .admin-login-form { display: grid; gap: 18px; margin-top: 26px; }
 .admin-login-form input { margin-top: 6px; }
